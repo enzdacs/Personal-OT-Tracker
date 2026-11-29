@@ -103,23 +103,20 @@
           <div class="stat-card-body">
             <div class="stat-label">Leave Days Earned</div>
             <div class="stat-value" id="stat-leave-days">—</div>
-            <div class="stat-sub">From OT hours</div>
           </div>
         </div>
         <div class="stat-card accent-used">
           <div class="stat-card-icon"><i data-lucide="check-check"></i></div>
           <div class="stat-card-body">
-            <div class="stat-label">OT Used</div>
+            <div class="stat-label">Used Offset</div>
             <div class="stat-value" id="stat-ot-used">—</div>
-            <div class="stat-sub">Total used as leave</div>
           </div>
         </div>
         <div class="stat-card accent-rem">
           <div class="stat-card-icon"><i data-lucide="hourglass"></i></div>
           <div class="stat-card-body">
-            <div class="stat-label">OT Remaining</div>
+            <div class="stat-label">Remaining Offset</div>
             <div class="stat-value" id="stat-ot-rem">—</div>
-            <div class="stat-sub">Available to use</div>
           </div>
         </div>
         <div class="stat-card accent-abs">
@@ -127,7 +124,6 @@
           <div class="stat-card-body">
             <div class="stat-label">Absences</div>
             <div class="stat-value" id="stat-absences">—</div>
-            <div class="stat-sub">Total recorded</div>
           </div>
         </div>
       </div>
@@ -172,7 +168,7 @@
                 <th>Time In</th>
                 <th>Time Out (OT)</th>
                 <th>Work Hours</th>
-                <th>Leave / Offset</th>
+                <th id="th-leave-col">Leave / Offset</th>
               </tr>
             </thead>
             <tbody id="records-tbody">
@@ -191,7 +187,7 @@
           <span style="font-size:.72rem;color:var(--text-light);display:flex;align-items:center;gap:.35rem"><span style="width:12px;height:12px;background:var(--accent-light);border-radius:3px;display:inline-block;border:1px solid #FDE68A"></span> Has OT</span>
           <span style="font-size:.72rem;color:var(--text-light);display:flex;align-items:center;gap:.35rem"><span style="width:12px;height:12px;background:#FFF5F5;border-radius:3px;display:inline-block;border:1px solid #FECACA"></span> Absent</span>
           <span style="font-size:.72rem;color:var(--text-light);display:flex;align-items:center;gap:.35rem"><span style="width:12px;height:12px;background:#EDE9FE;border-radius:3px;display:inline-block;border:1px solid #C4B5FD"></span> Holiday</span>
-          <span style="font-size:.72rem;color:var(--text-light);display:flex;align-items:center;gap:.35rem"><span style="width:12px;height:12px;background:#DBEAFE;border-radius:3px;display:inline-block;border:1px solid #93C5FD"></span> Leave / Offset Used</span>
+          <span id="legend-leave" style="font-size:.72rem;color:var(--text-light);display:flex;align-items:center;gap:.35rem"><span style="width:12px;height:12px;background:#DBEAFE;border-radius:3px;display:inline-block;border:1px solid #93C5FD"></span> Leave / Offset Used</span>
         </div>
       </div>
 
@@ -466,7 +462,7 @@
           <span class="choice-card-sub">Log a Time In / Time Out for a specific day</span>
         </span>
       </button>
-      <button class="choice-card" onclick="closeModal('add-choice-modal'); openUseModal();">
+      <button class="choice-card" id="choice-use-leave" onclick="closeModal('add-choice-modal'); openUseModal();">
         <span class="choice-card-icon"><i data-lucide="repeat" class="icon"></i></span>
         <span>
           <span class="choice-card-title">Use Leave/Offset</span>

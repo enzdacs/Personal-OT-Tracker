@@ -23,6 +23,23 @@
     .co-stats { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; margin-top:.65rem; font-size:.76rem; color:var(--text-light); }
     .co-stats strong { color:var(--text); }
     .co-actions { margin-top:.7rem; }
+    .co-atts { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.75rem; }
+    .co-att { position:relative; width:72px; }
+    .co-att-open { display:block; width:72px; height:72px; padding:0; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg); cursor:pointer; }
+    .co-att-open img { width:100%; height:100%; object-fit:cover; display:block; }
+    .co-att-pdf { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#FEE2E2; }
+    .co-att-pdf span { font-size:.78rem; font-weight:800; color:#B91C1C; letter-spacing:.04em; }
+    .co-att-name { font-size:.64rem; color:var(--text-light); margin-top:.2rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .co-att-del { position:absolute; top:-6px; right:-6px; width:18px; height:18px; line-height:16px; text-align:center; border-radius:50%; border:1px solid var(--border); background:var(--card); color:var(--text-light); font-size:.62rem; cursor:pointer; padding:0; display:none; }
+    .co-att:hover .co-att-del { display:block; }
+    @media (hover:none) { .co-att-del { display:block; } }
+    .co-att-add { width:72px; height:72px; border:1.5px dashed var(--border); border-radius:8px; background:none; color:var(--text-light); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; }
+    .co-att-add span { font-size:1.3rem; line-height:1; } .co-att-add small { font-size:.66rem; }
+    .att-lightbox { position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,.88); display:flex; flex-direction:column; padding:1rem; }
+    .att-lightbox.hidden { display:none; }
+    .att-lightbox-bar { display:flex; align-items:center; gap:.75rem; color:#fff; font-size:.85rem; margin-bottom:.75rem; }
+    .att-lightbox-bar a, .att-lightbox-bar button { color:#fff; background:rgba(255,255,255,.14); border:none; border-radius:6px; padding:.35rem .7rem; font-size:.8rem; cursor:pointer; text-decoration:none; }
+    #att-lightbox-body { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
   </style>
 </head>
 <body>
@@ -97,6 +114,30 @@
 </div>
 
 <div id="toast-container"></div>
+<div class="modal-overlay hidden" id="details-modal">
+  <div class="modal" style="max-width:980px;width:96%">
+    <div class="modal-header">
+      <span class="modal-title" id="details-title">Details</span>
+      <button class="modal-close" data-close-modal="details-modal">✕</button>
+    </div>
+    <div class="modal-body" id="details-body" style="max-height:72vh;overflow:auto"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="details-modal">Close</button>
+      <button class="btn btn-primary" id="btn-details-export">Export</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="att-input" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple hidden onchange="onAttachmentsChosen(this)"/>
+<div class="att-lightbox hidden" id="att-lightbox" onclick="if(event.target===this||event.target.id==='att-lightbox-body')closeLightbox()">
+  <div class="att-lightbox-bar">
+    <strong id="att-lightbox-title" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></strong>
+    <a id="att-lightbox-download" href="#" download>Download</a>
+    <button onclick="closeLightbox()">✕ Close</button>
+  </div>
+  <div id="att-lightbox-body"></div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>

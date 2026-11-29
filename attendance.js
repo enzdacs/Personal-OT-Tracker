@@ -114,11 +114,11 @@ function getChartKind() {
 }
 
 function renderAll() {
-  const recs    = getFilteredRecords();
+  // Leave / offset days are not part of Attendance — their data lives in the Overtime page
+  const recs    = getFilteredRecords().filter(r => r.status !== 'ot-leave');
   const present = recs.filter(r => r.status === 'present').length;
   const absent  = recs.filter(r => r.status === 'absent').length;
   const holiday = recs.filter(r => r.status === 'holiday').length;
-  const otLeave = recs.filter(r => r.status === 'ot-leave').length;
   const workDays = present + absent;
   const rate    = workDays > 0 ? Math.round((present / workDays) * 100) : 0;
 
@@ -127,14 +127,13 @@ function renderAll() {
   set('a-absent',   absent);
   set('a-holidays', holiday);
   set('a-rate',     workDays > 0 ? rate + '%' : '—');
-  set('a-ot-leave', otLeave);
 
-  renderDonut(recs, present, absent, holiday, otLeave);
+  renderDonut(recs, present, absent, holiday);
   renderBar(recs);
   renderTable(recs);
 }
 
-function renderDonut(recs, present, absent, holiday, otLeave) {
+function renderDonut(recs, present, absent, holiday) {
   const ctx = document.getElementById('chart-attendance-donut');
   if (!ctx) return;
   const pending = recs.filter(r => r.status === 'pending').length;
@@ -142,11 +141,11 @@ function renderDonut(recs, present, absent, holiday, otLeave) {
   charts.donut = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: ['Present', 'Absent', 'Holiday', 'OT Leave', 'Pending'],
+      labels: ['Present', 'Absent', 'Holiday', 'Pending'],
       datasets: [{
-        data: [present, absent, holiday, otLeave, pending],
-        backgroundColor: ['rgba(16,185,129,.75)','rgba(239,68,68,.75)','rgba(124,58,237,.6)','rgba(234,179,8,.8)','rgba(100,116,139,.4)'],
-        borderColor: ['#10B981','#EF4444','#7C3AED','#CA8A04','#94A3B8'],
+        data: [present, absent, holiday, pending],
+        backgroundColor: ['rgba(16,185,129,.75)','rgba(239,68,68,.75)','rgba(124,58,237,.6)','rgba(100,116,139,.4)'],
+        borderColor: ['#10B981','#EF4444','#7C3AED','#94A3B8'],
         borderWidth: 1,
       }]
     },
@@ -227,7 +226,6 @@ function renderBar(recs) {
         { label:'Present',  data:presentData, backgroundColor:'rgba(16,185,129,0.75)',  borderColor:'#10B981', borderWidth:1, borderRadius:4 },
         { label:'Absent',   data:absentData,  backgroundColor:'rgba(239,68,68,0.75)',   borderColor:'#EF4444', borderWidth:1, borderRadius:4 },
         { label:'Holiday',  data:holidayData, backgroundColor:'rgba(124,58,237,0.75)',  borderColor:'#7C3AED', borderWidth:1, borderRadius:4 },
-        { label:'OT Leave', data:otLeaveData, backgroundColor:'rgba(234,179,8,0.8)',    borderColor:'#CA8A04', borderWidth:1, borderRadius:4 },
       ]
     },
     options: {

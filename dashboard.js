@@ -319,8 +319,12 @@ function renderTable() {
     else if (rec.otMinutes > 0)      rowClass = 'row-ot';
 
     // Time In cell — only meaningful for days actually worked
-    const timeInCell = (isOTLeave || isAbsent || isHoliday || (notTimedOut && !isToday))
-      ? '—'
+    const timeInCell = isHoliday
+      ? `<span class="badge badge-holiday">HOL</span>`
+      : (isAbsent || (notTimedOut && !isToday))
+      ? `<span class="badge badge-danger">ABS</span>`
+      : isOTLeave
+      ? `<span class="badge badge-gray">N/A</span>`
       : rec.timeInDisplay
         ? `<span style="font-weight:600">${rec.timeInDisplay}</span>`
         : '—';
@@ -375,7 +379,7 @@ function renderTable() {
       <td>${timeInCell}</td>
       <td>${timeOutCell}</td>
       <td>${workHoursCell}</td>
-      <td>${otUseCell}</td>
+      ${isLeaveApplicable(userSettings) ? `<td>${otUseCell}</td>` : ''}
     </tr>`;
   }).join('');
 
@@ -423,7 +427,14 @@ function renderStats() {
 // Remaining leaves for the current year, shown above the Attendance Records table
 function renderLeaveBalance() {
   const el = document.getElementById('leave-balance-strip');
+  // Leaves are not applicable to interns / unemployed: hide every leave element
+  const on = isLeaveApplicable(userSettings);
+  const th = document.getElementById('th-leave-col');          if (th) th.style.display = on ? '' : 'none';
+  const lg = document.getElementById('legend-leave');          if (lg) lg.style.display = on ? '' : 'none';
+  const cc = document.getElementById('choice-use-leave');      if (cc) cc.style.display = on ? '' : 'none';
   if (!el) return;
+  if (!on) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'flex';
   const year = getDateKey().slice(0, 4);
   const bal  = getLeaveBalance(allRecords, userSettings, year);
   el.innerHTML = `<span style="font-weight:600;color:var(--text)">Leaves left (${year}):</span>` +
@@ -522,8 +533,8 @@ function validateUseForm() {
 }
 
 function openUseModal() {
-  if (userSettings.userType === 'intern') {
-    showToast('OT usage is disabled for interns. Your OT hours are still being counted.', 'default');
+  if (!isLeaveApplicable(userSettings)) {
+    showToast('Leaves and offsets are not applicable for interns or unemployed users.', 'default');
     return;
   }
 
@@ -940,12 +951,12 @@ async function doExport() {
   const fmt = document.querySelector('input[name="export-fmt"]:checked')?.value || 'csv';
 
   const statusLabel = r => {
-    if (r.status === 'ot-leave')     return r.otUsageType || 'OT-L';
+    if (r.status === 'ot-leave')     return leaveStatusLabel(r.otUsageType) || 'Leave';
     if (r.status === 'absent')       return 'ABS';
     if (r.status === 'holiday')      return 'HOL';
     if (r.otUsageType === 'FL-OT')   return 'FL-OT';
     if (r.otUsageType === 'HD-OT')   return 'HD-OT';
-    if (r.otUsageType === 'LATE-OT') return 'LATE-OT';
+    if (r.otUsageType === 'LATE-OT') return 'Offset';
     if (r.status === 'present')      return 'Present';
     return 'Pending';
   };
@@ -1075,14 +1086,14 @@ function renderViewMode(rec, titleEl, bodyEl, footerEl) {
   let statusBadge;
   if (isAbsent)       statusBadge = `<span class="badge badge-danger">Absent</span>`;
   else if (isHoliday) statusBadge = `<span class="badge badge-holiday">Holiday</span>`;
-  else if (isOTLeave) statusBadge = `<span class="badge badge-ot-leave">${rec.otUsageType || 'OT-L'}</span>`;
+  else if (isOTLeave) statusBadge = `<span class="badge badge-ot-leave">${leaveStatusLabel(rec.otUsageType) || 'Leave'}</span>`;
   else if (isPresent) statusBadge = `<span class="badge badge-success">Present</span>`;
   else                statusBadge = `<span class="badge badge-gray">Pending</span>`;
 
   let timeOutValue = rec.timeOutDisplay || '—';
   if (isAbsent)  timeOutValue = 'ABS';
   if (isHoliday) timeOutValue = 'HOL';
-  if (isOTLeave) timeOutValue = rec.otUsageType || 'OT-L';
+  if (isOTLeave) timeOutValue = 'N/A';
 
   bodyEl.innerHTML = `
     <div style="display:grid;gap:.65rem">
@@ -1168,6 +1179,7 @@ function renderConfirmEditMode(rec, titleEl, bodyEl, footerEl) {
 // ── EDIT mode ─────────────────────────────────
 function renderEditMode(rec, titleEl, bodyEl, footerEl) {
   const { workStart, workEnd } = getEffectiveWorkHours(rec.id);
+  const showLeaveBlock = isLeaveApplicable(userSettings) || !!rec.otUsageType;
   editOffsetDates = null; // offset dates stay as saved until the user re-picks them
 
   titleEl.textContent = 'Edit Record';
@@ -1246,7 +1258,7 @@ function renderEditMode(rec, titleEl, bodyEl, footerEl) {
       <label class="form-label">Note (optional)</label>
       <textarea class="form-control" id="em-note" rows="2" style="resize:vertical">${rec.note || ''}</textarea>
     </div>
-    <div class="form-group" style="background:var(--bg);border-radius:8px;padding:.85rem;border:1px solid var(--border)">
+    <div class="form-group ${showLeaveBlock ? '' : 'hidden'}" style="background:var(--bg);border-radius:8px;padding:.85rem;border:1px solid var(--border)">
       <div style="font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:.2rem">Leave/Offset</div>
       <div style="font-size:.72rem;color:var(--text-light);margin-bottom:.6rem">${rec.otUsageType ? 'Change or remove the leave/offset declared for this day.' : "Forgot to file a leave or offset for this day? You can declare it here."}</div>
       <div class="form-group" style="margin-bottom:.6rem">
@@ -1924,8 +1936,16 @@ async function saveTenure() {
   if (!proceed) return;
 
   const pool = getOTPool(allRecords);
+  // Late = timed in after that day's scheduled start
+  const lateDays = allRecords.filter(r => {
+    if (r.status !== 'present' || !r.timeInDisplay) return false;
+    const t  = parseTime12(r.timeInDisplay);
+    const ws = timeInputToHm(getEffectiveWorkHours(r.id).workStart);
+    return !!(t && ws) && (t.h * 60 + t.m) > (ws.h * 60 + ws.m);
+  }).length;
   const stats = {
     records:     allRecords.length,
+    lateDays,
     presentDays: allRecords.filter(r => r.status === 'present').length,
     absences:    allRecords.filter(r => r.status === 'absent').length,
     holidays:    allRecords.filter(r => r.status === 'holiday').length,
@@ -1934,6 +1954,17 @@ async function saveTenure() {
     otUsedMins:   pool.used,
     workMins:    allRecords.reduce((s, r) => s + (r.workMinutes || 0), 0),
   };
+  // Offset (OT) usage and leave counts, for the Companies details / export
+  const wdMins = getWorkdayMinutes(userSettings);
+  const offs   = allRecords.filter(r => isOTFundedUsage(r.otUsageType));
+  const offFull  = offs.filter(r => offsetKind(r, wdMins) === 'full');
+  const offEarly = offs.filter(r => offsetKind(r, wdMins) === 'early');
+  const sumUse = list => list.reduce((s, r) => s + (r.otUsageMins || 0), 0);
+  stats.otRemainingMins  = pool.remaining;
+  stats.offsetFullCount  = offFull.length;   stats.offsetFullMins  = sumUse(offFull);
+  stats.offsetEarlyCount = offEarly.length;  stats.offsetEarlyMins = sumUse(offEarly);
+  stats.leaveCounts = { SL: 0, VL: 0, BL: 0 };
+  allRecords.forEach(r => { if (isLeaveUsage(r.otUsageType)) stats.leaveCounts[r.otUsageType]++; });
 
   const btn = g('btn-save-tenure');
   btn.disabled = true; btn.textContent = 'Saving…';
@@ -1945,6 +1976,23 @@ async function saveTenure() {
 
     // Read the raw stored docs (not the recalculated view) so Undo restores them exactly
     const snap = await attCol.get();
+
+    // Each archived record also keeps that day's schedule, lateness and computed OT/work minutes,
+    // so the Companies page can show a DTR later without the live settings.
+    const byId = new Map(allRecords.map(r => [r.id, r]));
+    const archived = snap.docs.map(d => {
+      const raw = d.data(), proc = byId.get(d.id) || {}, eff = getEffectiveWorkHours(d.id);
+      const t = parseTime12(raw.timeInDisplay), ws = timeInputToHm(eff.workStart);
+      const lateMins = (raw.status === 'present' && t && ws) ? Math.max(0, (t.h * 60 + t.m) - (ws.h * 60 + ws.m)) : 0;
+      return { id: d.id, data: { ...raw, arch: {
+        workStart: eff.workStart || null, workEnd: eff.workEnd || null,
+        late: lateMins > 0, lateMins,
+        otMinutes:   proc.otMinutes   != null ? proc.otMinutes   : (raw.otMinutes   != null ? raw.otMinutes   : 0),
+        workMinutes: proc.workMinutes != null ? proc.workMinutes : (raw.workMinutes != null ? raw.workMinutes : null),
+      } } };
+    });
+    stats.lateDays     = archived.filter(x => x.data.arch.late).length;
+    stats.lateMinsTotal = archived.reduce((s, x) => s + x.data.arch.lateMins, 0);
 
     await compRef.set({
       companyName: company,
@@ -1960,17 +2008,19 @@ async function saveTenure() {
       achievements: g('t-achievements').value.trim(),
       rating:      tenureRating,
       stats,
-      settingsSnapshot: { companyName: userSettings.companyName || '', jobPosition: userSettings.jobPosition || '' },
+      schedule: { workStart: userSettings.workStart || '08:00', workEnd: userSettings.workEnd || '17:00', breakHours: userSettings.breakHours || 0, workDays: userSettings.workDays || [] },
+      otRule: userSettings.otCountingRule || null,
+      settingsSnapshot: { companyName: userSettings.companyName || '', jobPosition: userSettings.jobPosition || '', userType: userSettings.userType || 'employee' },
       endedAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
 
     // Copy first, delete after — if anything fails midway the originals are still intact
     const arch = compRef.collection('records');
-    await commitInChunks(snap.docs.map(d => b => b.set(arch.doc(d.id), d.data())));
+    await commitInChunks(archived.map(x => b => b.set(arch.doc(x.id), x.data)));
     await commitInChunks(snap.docs.map(d => b => b.delete(attCol.doc(d.id))));
 
-    // The job is over, so clear it as the "current" company
-    await userRef.collection('config').doc('settings').set({ companyName: '', jobPosition: '' }, { merge: true });
+    // The job is over: clear the "current" company and mark the user as unemployed
+    await userRef.collection('config').doc('settings').set({ companyName: '', jobPosition: '', userType: 'unemployed' }, { merge: true });
     clearSettingsCache();
     userSettings = await getUserSettings(currentUser.uid);
 

@@ -105,23 +105,23 @@
         <div class="stat-card accent-ot">
           <div class="stat-card-icon"><i data-lucide="clock"></i></div>
           <div class="stat-card-body">
-            <div class="stat-label">Total OT (All Time)</div>
+            <div class="stat-label">Total OT / Offset</div>
             <div class="stat-value" id="ot-total">—</div>
-            <div class="stat-sub">Accumulated overtime</div>
+            <div class="stat-sub">Earned, all time</div>
           </div>
         </div>
         <div class="stat-card accent-used">
           <div class="stat-card-icon"><i data-lucide="check-check"></i></div>
           <div class="stat-card-body">
-            <div class="stat-label">OT Used</div>
+            <div class="stat-label">Offset Hours Used</div>
             <div class="stat-value" id="ot-used">—</div>
-            <div class="stat-sub">Converted to leave</div>
+            <div class="stat-sub">Used as offset</div>
           </div>
         </div>
         <div class="stat-card accent-rem">
           <div class="stat-card-icon"><i data-lucide="hourglass"></i></div>
           <div class="stat-card-body">
-            <div class="stat-label">OT Remaining</div>
+            <div class="stat-label">Offset Remaining</div>
             <div class="stat-value" id="ot-remaining">—</div>
             <div class="stat-sub">Available balance</div>
           </div>
@@ -153,6 +153,47 @@
               <div style="text-align:center;padding:1rem;color:var(--text-light);font-size:.82rem">Loading…</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- How offsets were used -->
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+        <div class="stat-card accent-used">
+          <div class="stat-card-icon"><i data-lucide="calendar-x"></i></div>
+          <div class="stat-card-body">
+            <div class="stat-label">Full Day Leave Offset</div>
+            <div class="stat-value" id="off-full-count">—</div>
+            <div class="stat-sub" id="off-full-hours">Whole workday</div>
+          </div>
+        </div>
+        <div class="stat-card accent-used">
+          <div class="stat-card-icon"><i data-lucide="log-out"></i></div>
+          <div class="stat-card-body">
+            <div class="stat-label">Early Out Offset</div>
+            <div class="stat-value" id="off-early-count">—</div>
+            <div class="stat-sub" id="off-early-hours">Less than a workday</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card" style="margin-bottom:1rem">
+        <div class="table-toolbar">
+          <div class="table-toolbar-title">Offset Usage</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date Used</th>
+                <th>How Used</th>
+                <th>Hours Used</th>
+                <th>OT Dates Used</th>
+              </tr>
+            </thead>
+            <tbody id="offset-tbody">
+              <tr><td colspan="4"><div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
