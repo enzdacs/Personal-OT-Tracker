@@ -242,6 +242,7 @@ button .icon, .btn .icon { vertical-align: -2px; }
 .stat-label { font-size: .72rem; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
 .stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; margin-bottom: .15rem; color: var(--text); }
 .stat-sub   { font-size: .7rem; color: var(--text-light); }
+.stat-card-body .stat-value:last-child { margin-bottom: 0; } /* cards without a sub line don't keep its spacing */
 /* Accent classes — set the icon chip's background + icon color only */
 .accent-ot   .stat-card-icon { background: rgba(245,158,11,.12); color: var(--accent); }
 .accent-used .stat-card-icon { background: rgba(16,185,129,.12); color: var(--success); }

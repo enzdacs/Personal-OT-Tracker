@@ -135,9 +135,44 @@ function renderAll() {
   set('ot-period',    minutesToHm(periodOT));
   set('ot-period-label', getPeriodLabel() + ' OT');
 
+  renderOffsetUsage(recs);
   renderOTChart(recs);
   renderOTTable(recs);
   renderLeaveSuggestor();
+}
+
+// Offsets only (leaves SL/VL/BL are not recorded here). "Full Day Leave Offset" = the whole
+// workday was covered by OT; "Early Out Offset" = any offset smaller than a full workday.
+function renderOffsetUsage(periodRecs) {
+  const wd = getWorkdayMinutes(userSettings);
+  const isOff = r => isOTFundedUsage(r.otUsageType);
+  const all = allRecords.filter(isOff);
+  const full  = all.filter(r => offsetKind(r, wd) === 'full');
+  const early = all.filter(r => offsetKind(r, wd) === 'early');
+  const sum = l => l.reduce((s, r) => s + (r.otUsageMins || 0), 0);
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('off-full-count',  `${full.length} day${full.length !== 1 ? 's' : ''}`);
+  set('off-full-hours',  `${minutesToHm(sum(full))} used (all time)`);
+  set('off-early-count', `${early.length} time${early.length !== 1 ? 's' : ''}`);
+  set('off-early-hours', `${minutesToHm(sum(early))} used (all time)`);
+
+  const tbody = document.getElementById('offset-tbody');
+  if (!tbody) return;
+  const rows = periodRecs.filter(isOff).slice().reverse().slice(0, 20);
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🕒</div><p>No offsets used in this period.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const kind = offsetKind(r, wd);
+    const dates = (r.otOffsetDates || []).map(d => formatDateShort(d)).join(', ');
+    return `<tr>
+      <td>${formatDateShort(r.date)}</td>
+      <td><span class="badge ${kind === 'full' ? 'badge-ot-leave' : 'badge-warning'}">${offsetKindLabel(kind)}</span></td>
+      <td>${minutesToHm(r.otUsageMins || 0)}</td>
+      <td style="font-size:.78rem;color:var(--text-light)">${dates || '—'}</td>
+    </tr>`;
+  }).join('');
 }
 
 function renderLeaveSuggestor() {

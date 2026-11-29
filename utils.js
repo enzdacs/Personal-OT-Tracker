@@ -257,6 +257,33 @@ function otUsageFullLabel(code) {
 // Leaves are a separate yearly allowance set in Schedule → Leaves. They never touch the OT pool.
 // Offset (stored code LATE-OT) and the older FL-OT / HD-OT are the usages that DO draw from OT.
 const LEAVE_CODES = ['SL', 'VL', 'BL'];
+// Leaves (SL/VL/BL) only apply to employees — not to interns or unemployed users
+function isLeaveApplicable(settings) {
+  const t = settings && settings.userType;
+  return t !== 'intern' && t !== 'unemployed';
+}
+// Human label for a usage code: SL/VL/BL by name; anything funded by OT is simply an "Offset"
+function leaveStatusLabel(code) {
+  if (code === 'SL') return 'Sick Leave';
+  if (code === 'VL') return 'Vacation Leave';
+  if (code === 'BL') return 'Birthday Leave';
+  if (isOTFundedUsage(code)) return 'Offset';
+  return code || '';
+}
+// Workday length in minutes (shift minus break) from a settings-like object
+function getWorkdayMinutes(settings) {
+  const s = timeInputToHm((settings && settings.workStart) || '08:00');
+  const e = timeInputToHm((settings && settings.workEnd)   || '17:00');
+  if (!s || !e) return 480;
+  const brk = Math.max(0, Math.round(((settings && settings.breakHours) || 0) * 60));
+  return Math.max(0, (e.h * 60 + e.m) - (s.h * 60 + s.m) - brk);
+}
+// How an offset was used: the whole workday ("full") or only part of it ("early" = early out)
+function offsetKind(rec, workdayMins) {
+  return (rec.status === 'ot-leave' || (workdayMins > 0 && (rec.otUsageMins || 0) >= workdayMins)) ? 'full' : 'early';
+}
+function offsetKindLabel(kind) { return kind === 'full' ? 'Full Day Leave Offset' : 'Early Out Offset'; }
+
 function isLeaveUsage(code)    { return LEAVE_CODES.includes(code); }
 function isOTFundedUsage(code) { return code === 'FL-OT' || code === 'HD-OT' || code === 'LATE-OT'; }
 

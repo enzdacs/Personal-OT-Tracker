@@ -94,7 +94,8 @@ function populateScheduleForm() {
   if (incrEl) incrEl.value = otRule.incrementMins ?? 30;
   handleOTRuleChange();
 
-  // Leaves
+  // Leaves — not applicable to interns / unemployed
+  document.getElementById('leaves-section')?.classList.toggle('hidden', !isLeaveApplicable(s));
   const leaves = getLeaveAllotments(s);
   document.getElementById('s-leave-sl').value   = leaves.SL;
   document.getElementById('s-leave-vl').value   = leaves.VL;
